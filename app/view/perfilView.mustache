@@ -44,7 +44,7 @@
         {{/tiene_ubicacion}}
         {{^tiene_ubicacion}}
             {{#es_propio}}
-            <p class="perfil-ubicacion-texto">Todavía no marcaste tu ubicación. Podés agregarla desde <a href="/perfil/editar">Editar perfil</a>.</p>
+            <p class="perfil-ubicacion-texto">Todavía no marcaste tu ubicación. Podés agregarla desde <a href="/perfil/editar{{sufijoModo}}">Editar perfil</a>.</p>
             {{/es_propio}}
         {{/tiene_ubicacion}}
 
@@ -107,7 +107,7 @@
         </div>
         {{/moderar}}
 
-        <a href="/perfil/editar" class="btn btn-primario">Editar perfil</a>
+        <a href="/perfil/editar{{sufijoModo}}" class="btn btn-primario">Editar perfil</a>
         {{/es_propio}}
 
         {{^es_propio}}

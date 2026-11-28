@@ -693,6 +693,42 @@ a {
     display: none;
 }
 
+/* En Die los bloques se reemplazan por una hoguera grande, y la estrella del header por una ascua. */
+.hoguera-portada {
+    display: block;
+    width: 72px;
+    height: 72px;
+    margin: 0 auto 1.25rem;
+    filter: drop-shadow(0 0 10px rgba(232, 131, 58, 0.6));
+}
+
+.tema-souls .hud-logo img {
+    filter: drop-shadow(0 0 4px rgba(232, 131, 58, 0.6));
+}
+
+/* "No estoy listo para morir…": un link chiquito y apagado entre los botones y el historial
+   del lobby de Die, que se enciende apenas al pasarle por encima. */
+.volver-shine {
+    margin: -1.25rem 0 1.25rem;
+    text-align: center;
+    font-size: 0.85rem;
+    font-style: italic;
+}
+
+.volver-shine a {
+    color: var(--texto-suave);
+    opacity: 0.55;
+    text-decoration: none;
+    transition: opacity 0.4s, color 0.4s, text-shadow 0.4s;
+}
+
+.volver-shine a:hover,
+.volver-shine a:focus-visible {
+    opacity: 1;
+    color: var(--moneda);
+    text-shadow: 0 0 8px rgba(232, 131, 58, 0.6);
+}
+
 .tema-souls .titulo-juego .palabra-fase {
     text-shadow: 0 0 18px rgba(163, 22, 26, 0.8);
 }
@@ -1380,6 +1416,23 @@ a {
 .opcion-respuesta:hover,
 .opcion-respuesta:focus-visible {
     outline: 3px solid var(--color-categoria);
+}
+
+/* Marca chiquita en la correcta (solo usuario de prueba "jorge"): un puntito en la esquina. */
+.opcion-respuesta.opcion-marcada {
+    position: relative;
+}
+
+.opcion-respuesta.opcion-marcada::after {
+    content: "";
+    position: absolute;
+    top: 0.4rem;
+    right: 0.4rem;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: currentColor;
+    opacity: 0.45;
 }
 
 .checkpoint {
@@ -2619,6 +2672,16 @@ a {
     background: #3a4152;
 }
 
+/* "Ver todas" (pestaña Preguntas del admin): el amarillo del panel, con letra oscura. */
+.btn-amarillo {
+    background: var(--moneda);
+    color: var(--tinta);
+}
+
+.btn-amarillo:hover {
+    filter: brightness(1.08);
+}
+
 @media (min-width: 600px) {
     .editor-titulo {
         font-size: 1.2rem;
@@ -3492,6 +3555,11 @@ a {
         display: flex;
         justify-content: flex-end;
     }
+
+    /* "Ver todas" a la izquierda, en la misma fila; los otros dos quedan a la derecha. */
+    #admin-todas {
+        margin-right: auto;
+    }
 }
 
 /* Formulario de Nueva / Editar pregunta: el modo arriba y una raya de su color. */
@@ -4299,4 +4367,519 @@ a.admin-csv-texto:hover {
 
 .rango-dialogo .btn {
     width: 100%;
+}
+
+/* ---------- Todas las preguntas, paginadas (/admin/todas) ---------- */
+
+/* Mientras llega la respuesta del AJAX (adminTodas.js) se ve apagado y no se puede tocar. */
+#admin-todas-contenido {
+    transition: opacity 0.15s;
+    scroll-margin-top: 1rem;
+}
+
+#admin-todas-contenido.cargando {
+    opacity: 0.5;
+    pointer-events: none;
+}
+
+.admin-todas h2 {
+    margin-top: 0;
+}
+
+.admin-todas-filtros {
+    margin-top: 0.75rem;
+}
+
+/* Título y "Descargar CSV": uno abajo del otro en celular, en la misma línea desde 600px. */
+.admin-todas-titulo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+}
+
+.admin-todas-titulo h2 {
+    margin: 0;
+}
+
+.admin-todas-titulo .admin-todas-csv {
+    font-size: 0.65rem;
+    padding: 0.55rem 0.9rem;
+}
+
+/* Buscar ocupa toda la fila, arriba de los desplegables. */
+.admin-todas-buscar {
+    grid-column: 1 / -1;
+}
+
+.admin-todas-buscar input {
+    width: 100%;
+    padding: 0.45rem 0.6rem;
+    border: var(--borde);
+    border-radius: var(--radio);
+    background: var(--papel);
+    color: var(--texto);
+    font: inherit;
+}
+
+.tema-editor .admin-todas-filtros select,
+.tema-editor .admin-todas-filtros input {
+    border: 1px solid var(--campo-borde);
+    border-radius: 7px;
+    background-color: var(--campo);
+}
+
+.tema-editor .admin-todas-filtros input:focus,
+.tema-editor .admin-todas-filtros select:focus {
+    outline: 2px solid var(--moneda);
+    border-color: transparent;
+}
+
+.admin-todas-con-js .ranking-filtrar {
+    display: none;
+}
+
+.admin-todas-limpiar {
+    grid-column: 1 / -1;
+    justify-self: start;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--moneda);
+}
+
+/* Celular: cada pregunta es una tarjetita. */
+.admin-todas-encabezado {
+    display: none;
+}
+
+/* Títulos de la tabla (solo se ven en compu): cada uno es un link que ordena por esa columna. */
+.admin-todas-orden {
+    color: inherit;
+    text-decoration: none;
+}
+
+.admin-todas-orden:hover,
+.admin-todas-orden.activa {
+    color: var(--moneda);
+}
+
+.admin-todas-flecha {
+    font-size: 0.9rem;
+}
+
+.admin-todas-lista {
+    display: grid;
+    gap: 0.5rem;
+    margin: 0.5rem 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.admin-todas-fila {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-template-areas:
+        "id estado"
+        "texto texto"
+        "categoria categoria"
+        "dificultad aciertos";
+    gap: 0.25rem 0.75rem;
+    align-items: center;
+    padding: 0.65rem 0.75rem;
+    border: var(--borde);
+    border-radius: 7px;
+    background: var(--campo);
+}
+
+.admin-todas-fila:hover {
+    border-color: var(--moneda);
+}
+
+.admin-todas-id {
+    grid-area: id;
+    font-size: 0.8rem;
+    font-weight: 800;
+    color: var(--texto-suave);
+}
+
+.admin-todas-texto {
+    grid-area: texto;
+    font-weight: 700;
+    line-height: 1.35;
+    color: var(--texto);
+    text-decoration: none;
+}
+
+/* Toda la fila se puede tocar: el link se estira con ::after. */
+.admin-todas-fila {
+    position: relative;
+}
+
+.admin-todas-texto::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+}
+
+.admin-todas-fila:hover .admin-todas-texto {
+    color: var(--moneda);
+}
+
+.admin-todas-categoria {
+    grid-area: categoria;
+    font-size: 0.8rem;
+    color: var(--texto-suave);
+}
+
+.admin-todas-estado {
+    grid-area: estado;
+}
+
+.admin-todas-dificultad {
+    grid-area: dificultad;
+    font-weight: 700;
+}
+
+.admin-todas-aciertos {
+    grid-area: aciertos;
+    font-weight: 700;
+    text-align: right;
+}
+
+.admin-todas-dificultad small,
+.admin-todas-aciertos small {
+    font-weight: 400;
+    color: var(--texto-suave);
+}
+
+/* Compu: una tabla hecha con grid (mismas columnas para el encabezado y las filas). */
+@media (min-width: 900px) {
+    .admin-todas-encabezado,
+    .admin-todas-fila {
+        grid-template-columns: 4rem minmax(0, 1fr) 7rem 7.5rem 6.5rem;
+        column-gap: 1rem;
+    }
+
+    .admin-todas-encabezado {
+        display: grid;
+        margin-top: 0.75rem;
+        padding: 0 0.75rem 0.4rem;
+        border-bottom: var(--borde);
+        font-size: 0.75rem;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--texto-suave);
+    }
+
+    .admin-todas-encabezado a:last-child {
+        text-align: right;
+    }
+
+    /* Los títulos ordenan: en compu el desplegable "Ordenar" sobra. */
+    .admin-todas-filtros .admin-todas-ordenar {
+        display: none;
+    }
+
+    .admin-todas-filtros {
+        grid-template-columns: repeat(3, 1fr);
+    }
+
+    .admin-todas-lista {
+        gap: 0;
+        margin-top: 0;
+    }
+
+    .admin-todas-fila {
+        grid-template-areas:
+            "id texto estado dificultad aciertos"
+            "id categoria estado dificultad aciertos";
+        row-gap: 0.1rem;
+        border: 0;
+        border-bottom: var(--borde);
+        border-radius: 0;
+        background: none;
+    }
+
+    .admin-todas-fila:hover {
+        background: var(--campo);
+    }
+
+    .admin-todas-dificultad small {
+        display: block;
+    }
+
+    .admin-todas-aciertos small {
+        display: block;
+    }
+}
+
+/* Paginador. Celular: los números arriba (la primera, la actual con sus vecinas y la última)
+   y Anterior / Siguiente abajo, grandes para el dedo. Compu: todo en una fila. */
+.paginador {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-areas:
+        "numeros numeros"
+        "anterior siguiente";
+    gap: 0.6rem;
+    margin-top: 1.25rem;
+}
+
+.paginador-paso {
+    padding: 0.65rem 0.75rem;
+    border: 1px solid var(--campo-borde);
+    border-radius: 7px;
+    font-weight: 700;
+    text-align: center;
+    color: var(--texto);
+    text-decoration: none;
+}
+
+.paginador-paso[rel="prev"],
+.paginador-paso:first-child {
+    grid-area: anterior;
+}
+
+.paginador-paso[rel="next"],
+.paginador-paso:last-child {
+    grid-area: siguiente;
+}
+
+a.paginador-paso:hover {
+    border-color: var(--moneda);
+    color: var(--moneda);
+}
+
+.paginador-apagado {
+    opacity: 0.4;
+}
+
+.paginador-numeros {
+    grid-area: numeros;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.paginador-numero {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2.4rem;
+    height: 2.4rem;
+    padding: 0 0.4rem;
+    border-radius: 7px;
+    font-weight: 700;
+    color: var(--texto-suave);
+    text-decoration: none;
+}
+
+a.paginador-numero:hover {
+    background: var(--campo);
+    color: var(--texto);
+}
+
+.paginador-numero.activo {
+    background: var(--moneda);
+    color: var(--tinta);
+}
+
+.paginador-hueco {
+    color: var(--texto-suave);
+}
+
+@media (min-width: 600px) {
+    .paginador {
+        grid-template-columns: auto 1fr auto;
+        grid-template-areas: "anterior numeros siguiente";
+        align-items: center;
+    }
+}
+
+/* ---------- Barra de scroll de las listas de los buscadores ---------- */
+/* Fina, redondeada y del color del panel, en vez de la gris y blanca del navegador.
+   Firefox y Chrome nuevos usan scrollbar-width/scrollbar-color; Safari y Chrome viejos,
+   los ::-webkit-scrollbar (cuando hay scrollbar-color, Chrome ignora los -webkit-). */
+.editor-buscador-lista {
+    padding-right: 0.4rem;
+    scrollbar-width: thin;
+    scrollbar-color: var(--campo-borde, var(--texto-suave)) transparent;
+}
+
+.editor-buscador-lista:hover {
+    scrollbar-color: var(--moneda) transparent;
+}
+
+.editor-buscador-lista::-webkit-scrollbar {
+    width: 8px;
+}
+
+.editor-buscador-lista::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.editor-buscador-lista::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    background: var(--campo-borde, var(--texto-suave));
+}
+
+.editor-buscador-lista:hover::-webkit-scrollbar-thumb {
+    background: var(--moneda);
+}
+
+/* ==========================================================
+   Fondo de Die: una ciudad pixel art detrás de todo
+   Capa fija (z-index -1) que arma header.mustache. Solo se ve con el tema Souls.
+   La fase la elige el controller ($data["fondoDie"]):
+     afuera -> fuera de la partida: solo brasas difuminadas, sin ciudad
+     fase 1 -> la ciudad tranquila con niebla (preguntas 1 a 5)
+     fase 2 -> la ciudad con luces, estandartes y algunas brasas (6 a 10)
+     fase 3 -> la ciudad destruida, con fuego y ceniza (11 a 15)
+   Las brasas y la ceniza las dibuja public/js/fondoBrasas.js.
+   El pixel art se agranda x2 en el celular y x3 en la compu.
+   ========================================================== */
+
+.fondo-die {
+    --alto-suelo: 4.8rem; /* alto del pie de página: la ciudad se apoya justo arriba */
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    overflow: hidden;
+}
+
+/* Debajo de la ciudad sigue la tierra, para cuando el pie de página no está en pantalla. */
+.fondo-die::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: var(--alto-suelo);
+    background: #14110e;
+}
+
+.tema-shine .fondo-die,
+.tema-editor .fondo-die {
+    display: none;
+}
+
+/* Fuera de la partida no hay ciudad: tampoco hace falta la tierra de abajo. */
+.fondo-fase-afuera::after {
+    display: none;
+}
+
+/* Brasas fuera de la partida: un poco difuminadas, como si estuvieran lejos. */
+.fondo-fase-afuera .fondo-brasas {
+    filter: blur(1.5px);
+    opacity: 0.85;
+}
+
+.fondo-cielo {
+    position: absolute;
+    inset: 0;
+}
+
+.fondo-ciudad,
+.fondo-fuegos {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: var(--alto-suelo);
+    height: 200px;
+    background-repeat: repeat-x;
+    background-position: left bottom;
+    background-size: 640px 200px;
+    image-rendering: pixelated;
+}
+
+.fondo-brasas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    image-rendering: pixelated;
+}
+
+/* Niebla: una textura que se repite y pasa despacio (se esfuma arriba y abajo). */
+.fondo-niebla {
+    position: absolute;
+    left: 0;
+    bottom: calc(var(--alto-suelo) - 20px);
+    width: calc(100% + 1024px);
+    height: 140px;
+    background: url("/public/img/fondo-die/niebla.png") repeat-x left bottom / 1024px 100%;
+    -webkit-mask: linear-gradient(transparent, #000 35%, #000 80%, transparent);
+    mask: linear-gradient(transparent, #000 35%, #000 80%, transparent);
+    animation: niebla-pasa 110s linear infinite;
+    will-change: transform;
+}
+
+@keyframes niebla-pasa {
+    from { transform: translateX(0); }
+    to   { transform: translateX(-1024px); }
+}
+
+/* Fase 1: la ciudad tranquila entre la niebla. */
+.fondo-fase-1 .fondo-cielo {
+    background: radial-gradient(ellipse 80% 40% at 50% 100%, rgba(110, 100, 90, 0.14), transparent 70%);
+}
+.fondo-fase-1 .fondo-ciudad { background-image: url("/public/img/fondo-die/ciudad-1.png"); }
+.fondo-fase-1 .fondo-niebla { opacity: 0.24; }
+
+/* Fase 2: más luces, estandartes, casas y algunas brasas. */
+.fondo-fase-2 .fondo-cielo {
+    background: radial-gradient(ellipse 80% 45% at 50% 100%, rgba(196, 104, 42, 0.16), transparent 70%);
+}
+.fondo-fase-2 .fondo-ciudad { background-image: url("/public/img/fondo-die/ciudad-2.png"); }
+.fondo-fase-2 .fondo-niebla { opacity: 0.16; }
+
+/* Fase 3: la ciudad destruida, cielo rojizo y fuegos de 4 cuadros (uno debajo del otro). */
+.fondo-fase-3 .fondo-cielo {
+    background: radial-gradient(ellipse 90% 60% at 50% 100%, rgba(163, 22, 26, 0.28), rgba(232, 131, 58, 0.06) 50%, transparent 75%);
+}
+.fondo-fase-3 .fondo-ciudad { background-image: url("/public/img/fondo-die/ciudad-3.png"); }
+.fondo-fase-3 .fondo-niebla { opacity: 0.10; }
+
+.fondo-fuegos {
+    background-image: url("/public/img/fondo-die/fuegos.png");
+    background-size: 640px 800px;
+    animation: fondo-fuego 0.6s steps(1, end) infinite;
+}
+
+@keyframes fondo-fuego {
+    0%  { background-position: left 0; }
+    25% { background-position: left 33.333%; }
+    50% { background-position: left 66.666%; }
+    75% { background-position: left 100%; }
+}
+
+@media (min-width: 768px) {
+    .fondo-ciudad,
+    .fondo-fuegos {
+        height: 300px;
+        background-size: 960px 300px;
+    }
+
+    .fondo-fuegos {
+        background-size: 960px 1200px;
+    }
+
+    .fondo-niebla {
+        height: 220px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .fondo-niebla,
+    .fondo-fuegos {
+        animation: none;
+    }
 }

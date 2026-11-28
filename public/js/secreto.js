@@ -55,6 +55,10 @@
         document.body.classList.remove("tema-shine");
         document.body.classList.add("tema-souls");
         document.title = "Prepare to Die";
+        // Desde ahora el logo y el perfil llevan a Die (el perfil no cambia de modo por su cuenta).
+        document.querySelectorAll("[data-link-die]").forEach(function (link) {
+            link.href = link.dataset.linkDie;
+        });
 
         var favicon = document.querySelector('link[rel="icon"]');
         if (favicon) {
@@ -132,12 +136,16 @@
             //    borrosa, y los pasos de la tarjeta invisibles y un poco más abajo.
             .set(palabra, { y: 0, rotation: 0, opacity: 0, scale: 1.6, filter: "blur(10px)" })
             .set(".tarjeta h2, .pasos li", { opacity: 0, y: 12 })
+            .set(".hoguera-portada", { opacity: 0 })
 
             // 7. La luz vuelve despacio, después de una pausa breve ("+=0.4").
             .to(telon, { opacity: 0, duration: 1.8, ease: "power2.out" }, "+=0.4")
 
             // 8. "Die" aparece mientras la luz vuelve ("-=1.0" = arranca 1 s antes de que termine el paso 7).
             .to(palabra, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 1.6, ease: "power3.out" }, "-=1.0")
+
+            // 8b. Junto con "Die", se enciende la hoguera que reemplaza a los bloques.
+            .to(".hoguera-portada", { opacity: 1, duration: 1.6, ease: "power2.out" }, "<")
 
             // 9. Los pasos de "Lo que te espera" aparecen de a uno: "stagger" separa
             //    cada elemento 0.35 s.

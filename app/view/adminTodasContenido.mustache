@@ -1,0 +1,110 @@
+{{! Contenido de "Ver todas" (/admin/todas): modo, filtros, lista y paginador.
+    Lo usa la página entera (adminView) y también /admin/todasLista, que devuelve solo
+    esto para que adminTodas.js lo cambie con AJAX sin recargar la página. }}
+<p class="admin-volver"><a href="/admin/preguntas?modo={{modo}}">&larr; Volver a Preguntas</a></p>
+
+<nav class="admin-periodos admin-modos" aria-label="Modo">
+    {{#modos}}
+        <a href="{{url}}" class="admin-periodo admin-modo-{{valor}}{{#activo}} activo{{/activo}}"{{#activo}} aria-current="true"{{/activo}}>{{nombre}}</a>
+    {{/modos}}
+</nav>
+
+<section class="tarjeta admin-todas">
+    <div class="admin-todas-titulo">
+        <h2>Todas las preguntas de {{nombreModo}} <span class="editor-buscador-cantidad">({{total}})</span></h2>
+        <!-- Link normal (no AJAX): baja todas las del filtro, de todas las páginas. -->
+        {{#hayPreguntas}}<a href="{{urlCsv}}" class="btn btn-neutro admin-todas-csv" download>Descargar CSV</a>{{/hayPreguntas}}
+    </div>
+
+    <!-- Filtros: un formulario GET común, así quedan en la URL. Con JavaScript
+         (adminTodas.js) filtra por AJAX apenas se cambia un desplegable y el botón sobra. -->
+    <form class="ranking-filtros admin-todas-filtros" method="get" action="/admin/todas" data-filtros-todas>
+        <input type="hidden" name="modo" value="{{modo}}">
+        <!-- Con JavaScript busca mientras se escribe (adminTodas.js); sin JS, con Enter. -->
+        <label class="admin-todas-buscar">Buscar
+            <input type="search" name="q" value="{{buscar}}" maxlength="100" placeholder="Texto de la pregunta o juego" autocomplete="off">
+        </label>
+        <label>Estado
+            <select name="estado">
+                <option value="">Todos</option>
+                {{#estados}}<option value="{{valor}}"{{#elegido}} selected{{/elegido}}>{{nombre}}</option>{{/estados}}
+            </select>
+        </label>
+        <label>Categoría
+            <select name="categoria">
+                <option value="">Todas</option>
+                {{#categorias}}<option value="{{id}}"{{#elegida}} selected{{/elegida}}>{{nombre}}</option>{{/categorias}}
+            </select>
+        </label>
+        <label>Dificultad
+            <select name="dificultad">
+                <option value="">Todas</option>
+                {{#dificultades}}<option value="{{valor}}"{{#elegida}} selected{{/elegida}}>{{nombre}}</option>{{/dificultades}}
+            </select>
+        </label>
+        <!-- En celular se ordena con este desplegable; en compu, tocando los títulos de la tabla. -->
+        <label class="admin-todas-ordenar">Ordenar
+            <select name="orden">
+                {{#ordenes}}<option value="{{valor}}"{{#elegido}} selected{{/elegido}}>{{nombre}}</option>{{/ordenes}}
+            </select>
+        </label>
+        <button type="submit" class="btn btn-neutro ranking-filtrar">Filtrar</button>
+        {{#hayFiltros}}<a class="admin-todas-limpiar" href="{{urlSinFiltros}}">Sacar filtros</a>{{/hayFiltros}}
+    </form>
+
+    {{^hayPreguntas}}
+        <p class="editor-dato">No hay preguntas con esos filtros{{#buscar}} ni con &ldquo;{{buscar}}&rdquo;{{/buscar}}.</p>
+    {{/hayPreguntas}}
+
+    {{#hayPreguntas}}
+        <p class="editor-dato">Mostrando {{desde}} a {{hasta}} de {{total}}.</p>
+
+        <!-- En celular cada pregunta es una tarjetita; desde 900px es una tabla (CSS grid). -->
+        <!-- Tocar un título ordena por esa columna; tocarlo otra vez da vuelta el sentido. -->
+        <div class="admin-todas-encabezado">
+            {{#columnas}}
+                <a class="admin-todas-orden{{#activa}} activa{{/activa}}" href="{{url}}">{{titulo}}{{#flecha}} <span class="admin-todas-flecha">{{flecha}}</span>{{/flecha}}</a>
+            {{/columnas}}
+        </div>
+        <ul class="admin-todas-lista">
+            {{#preguntas}}
+                <li class="admin-todas-fila estado-{{estado}}">
+                    <span class="admin-todas-id">#{{id}}</span>
+                    <a class="admin-todas-texto" href="/admin/pregunta?id={{id}}">{{texto}}</a>
+                    <span class="admin-todas-categoria">{{categoria}}</span>
+                    <span class="admin-todas-estado"><span class="buscador-estado">{{estadoNombre}}</span></span>
+                    <span class="admin-todas-dificultad">
+                        <span class="admin-dificultad admin-dificultad-{{claseDificultad}}">{{dificultad}}</span>
+                        <small>{{#calculada}}calculada{{/calculada}}{{^calculada}}cargada{{/calculada}}</small>
+                    </span>
+                    <span class="admin-todas-aciertos">
+                        {{#respondidas}}{{porcentaje}}% <small>de {{respondidas}}</small>{{/respondidas}}
+                        {{^respondidas}}<small>Sin responder</small>{{/respondidas}}
+                    </span>
+                </li>
+            {{/preguntas}}
+        </ul>
+
+        {{#paginacion}}{{#hayVarias}}
+            <nav class="paginador" aria-label="Páginas">
+                {{#anterior}}<a class="paginador-paso" href="{{anterior}}" rel="prev">&larr; Anterior</a>{{/anterior}}
+                {{^anterior}}<span class="paginador-paso paginador-apagado">&larr; Anterior</span>{{/anterior}}
+
+                <ol class="paginador-numeros">
+                    {{#numeros}}
+                        {{#hueco}}<li class="paginador-hueco" aria-hidden="true">…</li>{{/hueco}}
+                        {{^hueco}}
+                            <li>
+                                {{#actual}}<span class="paginador-numero activo" aria-current="page">{{numero}}</span>{{/actual}}
+                                {{^actual}}<a class="paginador-numero" href="{{url}}">{{numero}}</a>{{/actual}}
+                            </li>
+                        {{/hueco}}
+                    {{/numeros}}
+                </ol>
+
+                {{#siguiente}}<a class="paginador-paso" href="{{siguiente}}" rel="next">Siguiente &rarr;</a>{{/siguiente}}
+                {{^siguiente}}<span class="paginador-paso paginador-apagado">Siguiente &rarr;</span>{{/siguiente}}
+            </nav>
+        {{/hayVarias}}{{/paginacion}}
+    {{/hayPreguntas}}
+</section>

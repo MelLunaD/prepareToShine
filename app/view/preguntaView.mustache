@@ -26,7 +26,7 @@
              formulario sin respuesta; igual el que decide si llegó a tiempo es el servidor. -->
         <form method="post" action="/partida/responder" class="opciones" data-opciones>
             {{#respuestas}}
-                <button type="submit" name="respuesta" value="{{id}}" class="btn opcion-respuesta">{{texto}}</button>
+                <button type="submit" name="respuesta" value="{{id}}" class="btn opcion-respuesta{{#marcada}} opcion-marcada{{/marcada}}">{{texto}}</button>
             {{/respuestas}}
         </form>
 

@@ -12,7 +12,9 @@
 
 <script src="/public/js/vendor/gsap.min.js"></script>
 <script src="/public/js/sonidos.js?v={{version}}"></script>
-<script src="/public/js/secreto.js?v={{version}}"></script>
+{{! El secreto de los 5 clicks (pasar de Shine a Die) solo está en la portada: lo pide HomeController. }}
+{{#usaSecreto}}<script src="/public/js/secreto.js?v={{version}}"></script>{{/usaSecreto}}
+{{#fondoDie.particulas}}<script src="/public/js/fondoBrasas.js?v={{version}}"></script>{{/fondoDie.particulas}}
 {{#sesion}}<script src="/public/js/menu.js?v={{version}}"></script>{{/sesion}}
 {{#usaPartida}}
 <script src="/public/js/partida.js?v={{version}}"></script>
@@ -37,6 +39,9 @@
 <script src="/public/js/vendor/chart.umd.min.js"></script>
 <script src="/public/js/adminPreguntas.js?v={{version}}"></script>
 {{/usaAdminPreguntas}}
+{{#usaAdminTodas}}
+<script src="/public/js/adminTodas.js?v={{version}}"></script>
+{{/usaAdminTodas}}
 {{#usaAdminPregunta}}
 <script src="/public/js/vendor/chart.umd.min.js"></script>
 <script src="/public/js/adminPregunta.js?v={{version}}"></script>

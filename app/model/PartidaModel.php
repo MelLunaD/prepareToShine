@@ -140,7 +140,7 @@ class PartidaModel
         }
 
         $pregunta["respuestas"] = $this->database->queryAll(
-            "SELECT id, texto FROM respuesta WHERE pregunta_id = ? ORDER BY MD5(CONCAT(id, '-', ?))",
+            "SELECT id, texto, es_correcta FROM respuesta WHERE pregunta_id = ? ORDER BY MD5(CONCAT(id, '-', ?))",
             [$pregunta["pregunta_id"], $pregunta["id"]]
         );
 

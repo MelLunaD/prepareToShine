@@ -37,6 +37,9 @@
         {{/sesion.esEditor}}
     </div>
 
+    <!-- Salida discreta de Die, entre los botones y el historial: vuelve a la portada de siempre (Shine). -->
+    {{#esDie}}<p class="volver-shine"><a href="/">No estoy listo para morir…</a></p>{{/esDie}}
+
     <div class="tarjeta lobby-partidas">
         <h2>{{#esDie}}Tus muertes{{/esDie}}{{^esDie}}Mis partidas{{/esDie}}</h2>
         {{#hayPartidas}}

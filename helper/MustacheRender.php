@@ -24,6 +24,10 @@ class MustacheRender
         // Datos que necesita el layout (header y footer) si el controller no los manda:
         // por defecto, el tema colorido "shine".
         $data += ["tema" => "shine", "palabraFase" => "Shine"];
+        // Fondo de Die: fuera de la partida, solo brasas difuminadas (sin ciudad). La partida manda su fase.
+        // Los links del header (logo y perfil) se quedan en el modo de la página: en Die llevan ?modo=die.
+        $data += ["sufijoModo" => $data["tema"] === "souls" ? "?modo=die" : ""];
+        $data += ["fondoDie" => ["fase" => "afuera", "particulas" => true, "brasas" => 50, "ceniza" => 0]];
 
         // Versión de los estilos y scripts propios (?v=...): cambia con cada deploy, así el
         // navegador no sigue usando el estilos.css o el .js viejo que tenía guardado.

@@ -42,6 +42,8 @@ class HomeController
         // (/?modo=die) se queda en souls.
         $data["tema"] = Request::get("modo") === "die" ? "souls" : "shine";
         $data["palabraFase"] = $data["tema"] === "souls" ? "Die" : "Shine";
+        // La portada es el único lugar donde se cambia de modo: solo acá se carga el secreto.
+        $data["usaSecreto"] = $data["tema"] === "shine";
         $data["sesion"] = $usuario;
         $data["aviso"] = $aviso;
         // Música de fondo del modo (la elige sonidos.js según el tema).

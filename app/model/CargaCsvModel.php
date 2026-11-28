@@ -133,6 +133,22 @@ class CargaCsvModel
         return "\xEF\xBB\xBF" . $this->aCsv($lineas);
     }
 
+    // "Descargar CSV" de Admin > Ver todas: las preguntas filtradas en el mismo formato de la carga
+    // (así se abre en Excel igual), con id y estado adelante para saber cuál es cuál.
+    // La dificultad es la cargada (la que se usa al cargar); la correcta va primero.
+    public function csvDelListado(array $preguntas)
+    {
+        $lineas = [array_merge(["id", "estado"], self::COLUMNAS)];
+        foreach ($preguntas as $p) {
+            $respuestas = array_pad($p["respuestas"], 4, "");
+            $lineas[] = [
+                $p["id"], $p["estado"], $p["fase"], $p["dificultad"], $p["categoria"], (string)$p["juego"],
+                $p["texto"], $respuestas[0], $respuestas[1], $respuestas[2], $respuestas[3],
+            ];
+        }
+        return "\xEF\xBB\xBF" . $this->aCsv($lineas);
+    }
+
     // ---------- Privados ----------
 
     private function analizarFila($numero, array $valores, array $posicion, array $categorias)

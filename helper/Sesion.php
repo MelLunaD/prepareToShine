@@ -110,6 +110,23 @@ class Sesion
         return $destino;
     }
 
+    // Admin > "Ver todas": el listado tal como lo dejó (filtros, orden y página), para que el
+    // "Volver" de una pregunta lleve ahí. null = vino de la pestaña Preguntas.
+    // Solo se guardan direcciones de /admin/todas.
+    public static function recordarListadoAdmin($url)
+    {
+        if ($url === null) {
+            unset($_SESSION["listadoAdmin"]);
+        } elseif (is_string($url) && strpos($url, "/admin/todas?") === 0) {
+            $_SESSION["listadoAdmin"] = $url;
+        }
+    }
+
+    public static function listadoAdmin()
+    {
+        return $_SESSION["listadoAdmin"] ?? null;
+    }
+
     public static function flash($clave, $mensaje)
     {
         $_SESSION["flash"][$clave] = $mensaje;

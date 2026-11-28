@@ -16,6 +16,9 @@ class PreguntaEstadisticaModel
     const PREGUNTAS_EN_TABLA = 5;
     const ULTIMAS_AGREGADAS = 5;
 
+    // Listado de todas las preguntas (/admin/todas): cuántas por página.
+    const POR_PAGINA = 20;
+
     private $database;
 
     public function __construct($database)
@@ -175,6 +178,152 @@ class PreguntaEstadisticaModel
             "acertadas" => (int)$f["veces_acertada"],
             "porcentaje" => (int)$f["porcentaje"],
         ], $filas);
+    }
+
+    // ---------- Todas las preguntas, paginadas (página /admin/todas) ----------
+
+    // Por qué columnas se puede ordenar el listado: el ORDER BY de cada una. Solo se usan
+    // estos textos fijos (nunca lo que llega en la URL), así no se puede meter SQL.
+    // Siempre se desempata por id para que el orden sea estable entre páginas.
+    const ORDENES_LISTADO = [
+        "id" => "p.id",
+        // Sin el "¿" del principio: si no, todas las preguntas quedarían antes que el resto.
+        "texto" => "TRIM(LEADING '¿' FROM p.texto)",
+        "estado" => "FIELD(p.estado, 'activa', 'cuarentena', 'revision', 'inactiva')",
+        "dificultad" => "FIELD(dificultad_hoy, 'facil', 'media', 'dificil')",
+        // Porcentaje de aciertos; las que nadie respondió van siempre al final y, a igual
+        // porcentaje, primero la más respondida (ver listado()).
+        "aciertos" => "p.veces_acertada / NULLIF(p.veces_mostrada, 0)",
+    ];
+
+    // Una página del listado de todas las preguntas de un modo, con filtros opcionales.
+    // La paginación la hace la base: COUNT(*) para saber cuántas hay en total y
+    // LIMIT/OFFSET para traer solo las de esta página (nunca las 1500 juntas).
+    //   $filtros: ver condicionesDelListado() y ordenDelListado().
+    //   $pagina: desde 1. Si piden una que no existe, se devuelve la última.
+    public function listado(array $filtros, $pagina)
+    {
+        $modo = self::modoValido($filtros["modo"]);
+        [$where, $parametros] = $this->condicionesDelListado($filtros);
+        $orderBy = $this->ordenDelListado($filtros);
+
+        $total = (int)$this->database->queryOne(
+            "SELECT COUNT(*) AS total FROM pregunta p JOIN categoria c ON c.id = p.categoria_id WHERE $where",
+            $parametros
+        )["total"];
+
+        $paginas = max(1, (int)ceil($total / self::POR_PAGINA));
+        $pagina = min(max(1, (int)$pagina), $paginas);
+        $desde = ($pagina - 1) * self::POR_PAGINA;
+
+        // LIMIT y OFFSET van como números ya validados (enteros): PDO no los acepta bien como "?".
+        $filas = $this->database->queryAll(
+            "SELECT p.id, p.texto, p.juego, p.estado, p.dificultad, p.veces_mostrada, p.veces_acertada,
+                    " . PartidaModel::DIFICULTAD_SQL . " AS dificultad_hoy, c.nombre AS categoria
+             FROM pregunta p JOIN categoria c ON c.id = p.categoria_id
+             WHERE $where
+             ORDER BY $orderBy
+             LIMIT " . self::POR_PAGINA . " OFFSET " . $desde,
+            $parametros
+        );
+
+        return [
+            "modo" => $modo,
+            "preguntas" => $filas,
+            "total" => $total,
+            "pagina" => $pagina,
+            "paginas" => $paginas,
+            "desde" => $total > 0 ? $desde + 1 : 0,
+            "hasta" => $desde + count($filas),
+        ];
+    }
+
+    // Todas las preguntas del listado con los mismos filtros y orden, sin paginar y con sus
+    // 4 respuestas (la correcta primero): para "Descargar CSV" (CargaCsvModel::csvDelListado).
+    public function paraDescargar(array $filtros)
+    {
+        [$where, $parametros] = $this->condicionesDelListado($filtros);
+        $preguntas = $this->database->queryAll(
+            "SELECT p.id, p.texto, p.juego, p.estado, p.dificultad, c.nombre AS categoria, c.fase,
+                    " . PartidaModel::DIFICULTAD_SQL . " AS dificultad_hoy
+             FROM pregunta p JOIN categoria c ON c.id = p.categoria_id
+             WHERE $where
+             ORDER BY " . $this->ordenDelListado($filtros),
+            $parametros
+        );
+        if (!$preguntas) {
+            return [];
+        }
+
+        // Las respuestas de todas juntas, en una sola consulta (y no una por pregunta).
+        $ids = array_column($preguntas, "id");
+        $respuestas = $this->database->queryAll(
+            "SELECT pregunta_id, texto FROM respuesta
+             WHERE pregunta_id IN (" . implode(",", array_fill(0, count($ids), "?")) . ")
+             ORDER BY pregunta_id, es_correcta DESC, id",
+            $ids
+        );
+        $porPregunta = [];
+        foreach ($respuestas as $r) {
+            $porPregunta[$r["pregunta_id"]][] = $r["texto"];
+        }
+        foreach ($preguntas as &$pregunta) {
+            $pregunta["respuestas"] = $porPregunta[$pregunta["id"]] ?? [];
+        }
+        unset($pregunta);
+        return $preguntas;
+    }
+
+    // El WHERE del listado y sus parámetros. $filtros:
+    //   "modo": shine o die. "estado": 'activa', 'cuarentena', 'revision', 'inactiva' o null (todas).
+    //   "categoria": una categoría del modo, o 0 (todas).
+    //   "dificultad": 'facil', 'media', 'dificil' (la de hoy: cargada o calculada) o null (todas).
+    //   "buscar": texto libre; cada palabra tiene que estar en la pregunta o en el juego ("" = no buscar).
+    private function condicionesDelListado(array $filtros)
+    {
+        $condiciones = ["c.fase = ?"];
+        $parametros = [self::modoValido($filtros["modo"])];
+        if ($filtros["estado"] !== null) {
+            $condiciones[] = "p.estado = ?";
+            $parametros[] = $filtros["estado"];
+        }
+        if ($filtros["categoria"] > 0) {
+            $condiciones[] = "p.categoria_id = ?";
+            $parametros[] = $filtros["categoria"];
+        }
+        if ($filtros["dificultad"] !== null) {
+            $condiciones[] = "(" . PartidaModel::DIFICULTAD_SQL . ") = ?";
+            $parametros[] = $filtros["dificultad"];
+        }
+        // Un LIKE por palabra (hasta 5), y tienen que estar todas: "mario kart" no trae
+        // todas las de Mario. La collation no distingue mayúsculas ni tildes.
+        // addcslashes: un "%" o "_" escrito por el admin se busca tal cual, no como comodín.
+        $palabras = array_slice(preg_split('/\s+/u', trim((string)$filtros["buscar"]), -1, PREG_SPLIT_NO_EMPTY), 0, 5);
+        foreach ($palabras as $palabra) {
+            $condiciones[] = "(p.texto LIKE ? OR p.juego LIKE ?)";
+            $patron = "%" . addcslashes($palabra, "%_\\") . "%";
+            $parametros[] = $patron;
+            $parametros[] = $patron;
+        }
+        return [implode(" AND ", $condiciones), $parametros];
+    }
+
+    // El ORDER BY del listado. $filtros["orden"]: una clave de ORDENES_LISTADO;
+    // $filtros["descendente"]: true = de mayor a menor.
+    private function ordenDelListado(array $filtros)
+    {
+        $orden = $filtros["orden"];
+        $sentido = $filtros["descendente"] ? "DESC" : "ASC";
+        $orderBy = (self::ORDENES_LISTADO[$orden] ?? "p.id") . " " . $sentido;
+        if ($orden === "aciertos") {
+            // Con el mismo porcentaje va primero la más respondida (el dato es más firme):
+            // 0% de 6 respuestas antes que 0% de 4, en los dos sentidos.
+            $orderBy = "(p.veces_mostrada = 0), " . $orderBy . ", p.veces_mostrada DESC";
+        }
+        if ($orden !== "id") {
+            $orderBy .= ", p.id " . $sentido;
+        }
+        return $orderBy;
     }
 
     // ---------- Una sola pregunta (página /admin/pregunta?id=) ----------

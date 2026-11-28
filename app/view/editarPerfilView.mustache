@@ -17,6 +17,7 @@
 
         <h3>Mis datos</h3>
         <form class="formulario" method="post" action="/perfil/editarDatos" enctype="multipart/form-data">
+            <input type="hidden" name="modo" value="{{modoActual}}">
             <label for="usuario_fijo">Nombre de usuario <span class="opcional">(no editable)</span></label>
             <input id="usuario_fijo" type="text" value="{{usuario}}" disabled>
 
@@ -56,6 +57,7 @@
 
         <h3>Cambiar contraseña</h3>
         <form class="formulario" method="post" action="/perfil/cambiarPassword">
+            <input type="hidden" name="modo" value="{{modoActual}}">
             <label for="password_actual">Contraseña actual</label>
             <input id="password_actual" type="password" name="password_actual" autocomplete="current-password" required>
 
@@ -68,7 +70,7 @@
             <button type="submit" class="btn btn-primario">Actualizar contraseña</button>
         </form>
 
-        <p class="pie-formulario"><a href="/perfil">Cancelar y volver a mi perfil</a></p>
+        <p class="pie-formulario"><a href="/perfil{{sufijoModo}}">Cancelar y volver a mi perfil</a></p>
     </div>
     {{/perfil}}
 

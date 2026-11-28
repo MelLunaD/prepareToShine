@@ -17,6 +17,9 @@ use Sesion;
 //   GET  /partida/resultado   fin de la partida
 class PartidaController
 {
+    // Usuario de prueba que ve una marca chiquita en la respuesta correcta (ver mostrarPregunta).
+    const USUARIO_CON_MARCA = "jorge";
+
     private $partidaModel;
     private $reporteModel;
     private $rankingModel;
@@ -129,6 +132,10 @@ class PartidaController
         $rangoNuevo = $this->rankingModel->subioDeRango($this->usuarioId(), $partida["modo"], $partida["id"]);
         $data["sonidos"] = $this->sonidosDelResultado($completa, $data["retiro"], $rangoNuevo !== null);
         $data["rangoNuevo"] = $this->datosDelRangoNuevo($rangoNuevo, $esDie);
+        // El fondo queda en la fase de la última pregunta que se jugó.
+        if ($esDie) {
+            $data["fondoDie"] = $this->fondoDie(max(1, (int)$partida["respondidas"] + ($partida["error"] !== null ? 1 : 0)));
+        }
         $data += $this->datosDelReporte($partida["id"]);
 
         $this->render->renderiza("resultado", $data);
@@ -155,6 +162,13 @@ class PartidaController
     {
         $data = $this->datosDeLaPartida($partida);
         $data["numero"] = (int)$pregunta["numero"];
+        // Marca chiquita en la respuesta correcta, solo para el usuario de prueba "jorge".
+        $marcar = Sesion::usuario()["usuario"] === self::USUARIO_CON_MARCA;
+        foreach ($pregunta["respuestas"] as &$respuesta) {
+            $respuesta["marcada"] = $marcar && (int)$respuesta["es_correcta"] === 1;
+            unset($respuesta["es_correcta"]);
+        }
+        unset($respuesta);
         $data["pregunta"] = $pregunta;
         $data["categoriaTitulo"] = $pregunta["juego"] !== null && $pregunta["juego"] !== ""
             ? $pregunta["categoria"] . " (" . $pregunta["juego"] . ")"
@@ -268,6 +282,9 @@ class PartidaController
         $data["puntos"] = $puntos["total"];
         $data["asegurados"] = $data["esDie"] ? $puntos["asegurados"] : null;
         $data["proximoCheckpoint"] = $this->proximoCheckpoint($partida, $respondidas);
+        if ($data["esDie"]) {
+            $data["fondoDie"] = $this->fondoDie($data["numero"]);
+        }
 
         $almas = $data["esDie"] ? $this->partidaModel->almasEsperando($partida["usuario_id"]) : null;
         $data["almasEsperando"] = $almas !== null && (int)$almas["partida_id"] !== (int)$partida["id"] && (int)$almas["numero"] > $respondidas
@@ -275,6 +292,23 @@ class PartidaController
             : null;
 
         return $data;
+    }
+
+    // Fondo de Die según la pregunta: la ciudad se va destruyendo a medida que avanza la partida.
+    // 1 a 5: tranquila con niebla; 6 a 10: luces, estandartes y algunas brasas;
+    // 11 a 15: destruida, con fuego y mucha ceniza. brasas/ceniza = cuántas en la compu
+    // (fondoBrasas.js usa la mitad en el celular).
+    private function fondoDie($numero)
+    {
+        $fase = $numero <= 5 ? 1 : ($numero <= 10 ? 2 : 3);
+        return [
+            "fase" => $fase,
+            "ciudad" => true,
+            "particulas" => $fase > 1,
+            "brasas" => $fase === 2 ? 30 : 40,
+            "ceniza" => $fase === 3 ? 140 : 0,
+            "destruida" => $fase === 3,
+        ];
     }
 
     private function proximoCheckpoint(array $partida, $respondidas)

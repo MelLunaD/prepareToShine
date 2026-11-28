@@ -5,6 +5,8 @@
         <img src="/public/img/bloque.svg" alt="">
         <img src="/public/img/bloque.svg" alt="">
     </div>
+    <!-- En Die, en lugar de los tres bloques: una sola hoguera grande. -->
+    <img class="hoguera-portada solo-souls" src="/public/img/hoguera-animada.svg" alt="" aria-hidden="true">
 
     <h1 class="titulo-juego">Prepare to <span class="palabra-fase">{{palabraFase}}</span></h1>
     <p class="lema">
@@ -13,7 +15,10 @@
     </p>
 
     {{#sesion}}
-        <p class="saludo">¡Hola, {{usuario}}!</p>
+        <p class="saludo">
+            <span class="solo-shine">¡Hola, {{usuario}}!</span>
+            <span class="solo-souls">{{usuario}}, la llama se apaga. ¿Vas a encenderla?</span>
+        </p>
     {{/sesion}}
 
     {{#aviso}}

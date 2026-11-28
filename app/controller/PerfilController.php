@@ -43,9 +43,17 @@ class PerfilController
         return $resumen;
     }
 
+    // El perfil se ve en el modo desde el que se entró (?modo=die) y no cambia de modo:
+    // los formularios de editar mandan el modo por POST para volver al mismo.
     private function temaPedido()
     {
-        return Request::get("modo") === "die" ? "souls" : "shine";
+        return (Request::get("modo") ?? Request::post("modo")) === "die" ? "souls" : "shine";
+    }
+
+    // Lo que se agrega a los links y redirecciones del perfil para seguir en el mismo modo.
+    private function sufijoModo()
+    {
+        return $this->temaPedido() === "souls" ? "?modo=die" : "";
     }
 
     public function __construct($perfilModel, $fotoModel, $ubicacionModel, $rankingModel, $partidaModel, $solicitudModel, $render)
@@ -208,6 +216,7 @@ class PerfilController
         $data["perfil"] = $this->formatearDatosPerfil(
             $this->perfilModel->obtenerPorId($usuarioSesion["id"])
         );
+        $data["modoActual"] = $this->temaPedido() === "souls" ? "die" : "shine";
         $data["errores"] = Sesion::tomarFlash("perfil_errores") ?? [];
         $data["usaMapa"] = true;
 
@@ -224,7 +233,7 @@ class PerfilController
 
         if ($nombreCompleto === "" || mb_strlen($nombreCompleto) > 100) {
             Sesion::flash("perfil_errores", ["El nombre completo es obligatorio y debe tener hasta 100 caracteres."]);
-            Redirect::to("/perfil/editar");
+            Redirect::to("/perfil/editar" . $this->sufijoModo());
         }
 
         // Ubicación: si no tocó el mapa (los campos llegan vacíos), queda la que tenía.
@@ -237,7 +246,7 @@ class PerfilController
             $validacion = $this->ubicacionModel->validar($ubicacion);
             if ($validacion["error"] !== null) {
                 Sesion::flash("perfil_errores", [$validacion["error"]]);
-                Redirect::to("/perfil/editar");
+                Redirect::to("/perfil/editar" . $this->sufijoModo());
             }
         }
 
@@ -245,7 +254,7 @@ class PerfilController
         $resultadoFoto = $this->fotoModel->guardar($_FILES["foto"] ?? null);
         if ($resultadoFoto["error"] !== null) {
             Sesion::flash("perfil_errores", [$resultadoFoto["error"]]);
-            Redirect::to("/perfil/editar");
+            Redirect::to("/perfil/editar" . $this->sufijoModo());
         }
 
         $fotoFinal = $actual["foto"];
@@ -263,7 +272,7 @@ class PerfilController
         Sesion::actualizarFoto($fotoFinal);
 
         Sesion::flash("perfil_exito", "Tus datos de perfil se actualizaron correctamente.");
-        Redirect::to("/perfil");
+        Redirect::to("/perfil" . $this->sufijoModo());
     }
 
     public function cambiarPassword()
@@ -292,13 +301,13 @@ class PerfilController
 
         if (!empty($errores)) {
             Sesion::flash("perfil_errores", $errores);
-            Redirect::to("/perfil/editar");
+            Redirect::to("/perfil/editar" . $this->sufijoModo());
         }
 
         $nuevoHash = password_hash($passwordNueva, PASSWORD_DEFAULT);
         $this->perfilModel->actualizarPassword($idUsuario, $nuevoHash);
 
         Sesion::flash("perfil_exito", "Tu contraseña se actualizó correctamente.");
-        Redirect::to("/perfil");
+        Redirect::to("/perfil" . $this->sufijoModo());
     }
 }

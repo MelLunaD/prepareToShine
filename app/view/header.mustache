@@ -13,14 +13,33 @@
 </head>
 <body class="tema-{{tema}}">
 
+<!-- Fondo de Die: la ciudad pixel art detrás de todo (solo se ve con el tema Souls).
+     La fase la elige el controller: fuera de la partida solo hay brasas difuminadas; en la partida,
+     fase 1 en las preguntas 1 a 5, 2 en las 6 a 10 y 3 (ciudad destruida y en llamas) en las 11 a 15. -->
+{{#fondoDie}}
+<div class="fondo-die fondo-fase-{{fase}}" aria-hidden="true">
+    <div class="fondo-cielo"></div>
+    {{#particulas}}<canvas class="fondo-brasas" data-brasas="{{brasas}}" data-ceniza="{{ceniza}}"></canvas>{{/particulas}}
+    {{#ciudad}}<div class="fondo-ciudad"></div>{{/ciudad}}
+    {{#destruida}}
+    <div class="fondo-fuegos"></div>
+    {{/destruida}}
+    {{#ciudad}}<div class="fondo-niebla"></div>{{/ciudad}}
+</div>
+{{/fondoDie}}
+
 <header class="hud">
-    <a href="/" class="hud-logo">
-        <img src="/public/img/estrella.svg" alt="">
+    <!-- Logo y perfil: se quedan en el modo de la página (sufijoModo). En la portada, secreto.js
+         les cambia el link a data-link-die cuando pasa a Die. -->
+    <a href="/{{sufijoModo}}" class="hud-logo" data-link-die="/?modo=die">
+        <!-- Shine: la estrella. Die: una ascua (cada tema muestra la suya con solo-shine / solo-souls). -->
+        <img class="solo-shine" src="/public/img/estrella.svg" alt="">
+        <img class="solo-souls" src="/public/img/ascua.svg" alt="">
         <span>Prepare to <span class="palabra-fase">{{palabraFase}}</span></span>
     </a>
     {{#sesion}}
         <nav class="hud-jugador">
-            <a href="/perfil" class="hud-perfil-link">
+            <a href="/perfil{{sufijoModo}}" class="hud-perfil-link" data-link-die="/perfil?modo=die">
                 <span class="hud-nombre">{{usuario}}</span>
                 <img class="hud-foto" src="{{foto}}" alt="Foto de {{usuario}}">
             </a>
@@ -56,7 +75,9 @@
                     <li class="solo-shine"><a href="/">Home</a></li>
                     <li class="solo-souls"><a href="/?modo=die">Home</a></li>
                     {{/esAdmin}}
-                    <li><a href="/perfil">Mi perfil</a></li>
+                    <!-- Mi perfil: el del modo que se está viendo (el perfil no cambia de modo). -->
+                    <li class="solo-shine"><a href="/perfil">Mi perfil</a></li>
+                    <li class="solo-souls"><a href="/perfil?modo=die">Mi perfil</a></li>
                     <!-- El ranking del modo que se está viendo: el CSS muestra el link del tema activo. -->
                     <li class="solo-shine"><a href="/ranking?modo=shine">Ranking</a></li>
                     <li class="solo-souls"><a href="/ranking?modo=die">Ranking</a></li>

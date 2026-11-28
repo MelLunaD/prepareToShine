@@ -67,6 +67,8 @@
         </nav>
 
         <div class="admin-acciones-preguntas">
+            <!-- Lleva el modo de la pestaña; adminPreguntas.js lo cambia al pasar de Shine a Die. -->
+            <a href="/admin/todas?modo={{modoActual}}" id="admin-todas" class="btn btn-amarillo">Ver todas</a>
             <a href="/admin/csv" class="btn btn-neutro">Cargar CSV</a>
             <!-- Lleva el modo de la pestaña; adminPreguntas.js lo cambia al pasar de Shine a Die. -->
             <a href="/admin/nueva?modo={{modoActual}}" id="admin-nueva" class="btn btn-secundario">Nueva pregunta</a>
@@ -111,7 +113,7 @@
     {{/enPreguntas}}
 
     {{#enPregunta}}
-        <p class="admin-volver"><a href="/admin/preguntas?modo={{fase}}">&larr; Volver a Preguntas</a></p>
+        <p class="admin-volver"><a href="{{volverPregunta}}">&larr; {{textoVolverPregunta}}</a></p>
 
         <article class="tarjeta admin-pregunta">
             <header class="admin-pregunta-cabecera">
@@ -206,6 +208,13 @@
             {{/hayReportes}}
         </div>
     {{/enPregunta}}
+
+    {{#enTodas}}
+        <!-- adminTodas.js cambia lo de adentro con AJAX (filtros, páginas, Shine/Die). -->
+        <div id="admin-todas-contenido" aria-live="polite">
+            {{> adminTodasContenido}}
+        </div>
+    {{/enTodas}}
 
     {{#enFormulario}}
         <p class="admin-volver"><a href="{{volverA}}">&larr; {{textoVolver}}</a></p>

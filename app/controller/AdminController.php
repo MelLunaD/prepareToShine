@@ -27,6 +27,17 @@ class AdminController
         "solicitudes" => ["titulo" => "Solicitudes", "url" => "/admin/solicitudes"],
     ];
 
+    // "Ver todas": columnas por las que se puede ordenar (en compu son los títulos de la tabla;
+    // en celular, el desplegable "Ordenar"). Para cada una: título, si arranca de mayor a menor
+    // al tocarla, y el nombre corto de cada sentido (entra en el desplegable del celular). "id" de menor a mayor es el orden de siempre.
+    const COLUMNAS_TODAS = [
+        "id" => ["titulo" => "#", "empiezaDesc" => false, "asc" => "Más viejas", "desc" => "Más nuevas"],
+        "texto" => ["titulo" => "Pregunta", "empiezaDesc" => false, "asc" => "Pregunta A-Z", "desc" => "Pregunta Z-A"],
+        "estado" => ["titulo" => "Estado", "empiezaDesc" => false, "asc" => "Activas", "desc" => "Dadas de baja"],
+        "dificultad" => ["titulo" => "Dificultad", "empiezaDesc" => false, "asc" => "Más fáciles", "desc" => "Más difíciles"],
+        "aciertos" => ["titulo" => "Aciertos", "empiezaDesc" => true, "asc" => "Menos aciertos", "desc" => "Más aciertos"],
+    ];
+
     // Lo que necesita el servidor para lo que viene: CpChart dibuja los gráficos del PDF con GD,
     // y Dompdf usa DOM y mbstring para armar el PDF.
     const EXTENSIONES = [
@@ -153,6 +164,9 @@ class AdminController
     {
         $resumen = $this->preguntaEstadisticaModel->resumen(Request::get("modo", "shine"));
 
+        // Desde acá, el "Volver" de una pregunta vuelve a esta pestaña (no al listado).
+        Sesion::recordarListadoAdmin(null);
+
         $this->mostrar("preguntas", $this->datosDePreguntas($resumen) + [
             "modos" => $this->modos($resumen["modo"]),
             "graficosJson" => json_encode($this->graficosDePreguntas($resumen), JSON_UNESCAPED_UNICODE | JSON_HEX_TAG),
@@ -177,6 +191,154 @@ class AdminController
 
         header("Content-Type: application/json; charset=utf-8");
         echo json_encode(["resultados" => $resultados], JSON_UNESCAPED_UNICODE);
+    }
+
+    // Todas las preguntas de un modo, de a 20 por página (PreguntaEstadisticaModel::POR_PAGINA).
+    //   GET /admin/todas?modo=die&estado=cuarentena&categoria=8&pagina=3
+    // Los filtros y la página viajan en la URL: son links normales, se puede volver atrás
+    // o compartir el link, y funciona sin JavaScript.
+    public function todas()
+    {
+        $this->mostrar("preguntas", $this->datosDeTodas() + ["usaAdminTodas" => true], "todas");
+    }
+
+    // AJAX: /admin/todasLista con los mismos parámetros que /admin/todas. Devuelve solo el
+    // pedazo que cambia (modo, filtros, lista y paginador), armado con la misma vista Mustache
+    // (adminTodasContenido). public/js/adminTodas.js lo pide con fetch() al cambiar un filtro,
+    // una página o Shine/Die y lo pone en la página sin recargarla. Igual que /ranking/lista.
+    // Es de AdminController: el Router solo deja entrar al rol admin (nunca al moderador).
+    public function todasLista()
+    {
+        echo $this->render->generar("adminTodasContenido", $this->datosDeTodas());
+    }
+
+    // "Descargar CSV": todas las preguntas del listado con los mismos filtros, búsqueda y orden
+    // (todas las páginas, no solo la que se ve). Mismas columnas que "Cargar CSV" más id y estado
+    // al principio, así se puede corregir en Excel. GET /admin/todasCsv?modo=die&estado=...
+    public function todasCsv()
+    {
+        $filtros = $this->filtrosDeTodas();
+        $this->descargarCsv(
+            $this->cargaCsvModel->csvDelListado($this->preguntaEstadisticaModel->paraDescargar($filtros)),
+            "preguntas-" . $filtros["modo"] . ".csv"
+        );
+    }
+
+    // Los filtros de "Ver todas" según la URL, ya validados: lo que no es válido se ignora
+    // (vale "todas", u orden por id). Lo usan el listado y "Descargar CSV".
+    private function filtrosDeTodas()
+    {
+        $modo = PreguntaEstadisticaModel::modoValido(Request::get("modo", "shine"));
+        $estado = Request::get("estado");
+        $categoriaId = (int)Request::get("categoria", 0);
+        if (!in_array($categoriaId, array_column($this->preguntaModel->categoriasPorModo()[$modo], "id"), true)) {
+            $categoriaId = 0;
+        }
+        $dificultad = Request::get("dificultad");
+
+        // Orden: "?orden=aciertos-desc". Si no viene o no es válido, por id (más viejas primero).
+        $partes = explode("-", (string)Request::get("orden", ""));
+
+        return [
+            "modo" => $modo,
+            "estado" => isset(PreguntaModel::NOMBRE_ESTADO[$estado]) ? $estado : null,
+            "categoria" => $categoriaId,
+            "dificultad" => isset(PreguntaModel::DIFICULTADES[$dificultad]) ? $dificultad : null,
+            // Buscar por texto: se recorta a 100 letras (es para buscar, no para mandar un libro).
+            "buscar" => mb_substr(trim((string)Request::get("q", "")), 0, 100),
+            "orden" => isset(self::COLUMNAS_TODAS[$partes[0]]) ? $partes[0] : "id",
+            "descendente" => ($partes[1] ?? "") === "desc",
+        ];
+    }
+
+    // Lo que muestra "Ver todas" según los parámetros de la URL. Lo usan todas() y todasLista().
+    private function datosDeTodas()
+    {
+        $f = $this->filtrosDeTodas();
+        $modo = $f["modo"];
+        $estado = $f["estado"];
+        $categoriaId = $f["categoria"];
+        $dificultad = $f["dificultad"];
+        $buscar = $f["buscar"];
+        $orden = $f["orden"];
+        $descendente = $f["descendente"];
+        $ordenActual = $orden . "-" . ($descendente ? "desc" : "asc");
+        $categorias = $this->preguntaModel->categoriasPorModo()[$modo];
+
+        $listado = $this->preguntaEstadisticaModel->listado($f, (int)Request::get("pagina", 1));
+
+        // La URL de esta misma página con otros filtros, otro orden u otra página.
+        // Lo que vale lo de siempre (sin filtro, orden por id) no se escribe en la URL.
+        $filtros = [
+            "modo" => $modo,
+            "estado" => $estado,
+            "categoria" => $categoriaId ?: null,
+            "dificultad" => $dificultad,
+            "q" => $buscar !== "" ? $buscar : null,
+            "orden" => $ordenActual === "id-asc" ? null : $ordenActual,
+        ];
+        $url = fn(array $cambios) => "/admin/todas?" . http_build_query(array_filter($cambios + $filtros));
+
+        // Se guarda en la sesión tal como se ve (también cuando cambia por AJAX): el "Volver"
+        // de una pregunta abierta desde acá trae de vuelta este mismo listado.
+        Sesion::recordarListadoAdmin($url(["pagina" => $listado["pagina"] > 1 ? $listado["pagina"] : null]));
+
+        // Títulos de la tabla: tocar la columna activa da vuelta el sentido; otra columna arranca
+        // en su sentido natural. Vuelve a la página 1 (la URL no lleva "pagina").
+        $columnas = [];
+        $ordenes = [];
+        foreach (self::COLUMNAS_TODAS as $clave => $columna) {
+            $activa = $clave === $orden;
+            $siguienteDesc = $activa ? !$descendente : $columna["empiezaDesc"];
+            $columnas[] = [
+                "titulo" => $columna["titulo"],
+                "url" => $url(["orden" => $clave . "-" . ($siguienteDesc ? "desc" : "asc")]),
+                "activa" => $activa,
+                "flecha" => $activa ? ($descendente ? "↓" : "↑") : null,
+            ];
+            foreach (["asc", "desc"] as $sentido) {
+                $ordenes[] = [
+                    "valor" => $clave . "-" . $sentido,
+                    "nombre" => $columna[$sentido],
+                    "elegido" => $clave . "-" . $sentido === $ordenActual,
+                ];
+            }
+        }
+
+        return [
+            "modo" => $modo,
+            "nombreModo" => PreguntaEstadisticaModel::MODOS[$modo],
+            "modos" => array_map(fn($valor, $nombre) => [
+                "valor" => $valor,
+                "nombre" => $nombre,
+                "url" => "/admin/todas?modo=$valor",
+                "activo" => $valor === $modo,
+            ], array_keys(PreguntaEstadisticaModel::MODOS), PreguntaEstadisticaModel::MODOS),
+            "estados" => array_map(fn($valor, $nombre) => [
+                "valor" => $valor,
+                "nombre" => $nombre,
+                "elegido" => $valor === $estado,
+            ], array_keys(PreguntaModel::NOMBRE_ESTADO), PreguntaModel::NOMBRE_ESTADO),
+            "categorias" => array_map(fn($c) => $c + ["elegida" => $c["id"] === $categoriaId], $categorias),
+            "dificultades" => array_map(fn($valor, $nombre) => [
+                "valor" => $valor,
+                "nombre" => $nombre,
+                "elegida" => $valor === $dificultad,
+            ], array_keys(PreguntaModel::DIFICULTADES), PreguntaModel::DIFICULTADES),
+            "buscar" => $buscar,
+            // Mismos filtros, búsqueda y orden, sin página: el CSV lleva todas.
+            "urlCsv" => str_replace("/admin/todas?", "/admin/todasCsv?", $url([])),
+            "hayFiltros" => $estado !== null || $categoriaId > 0 || $dificultad !== null || $buscar !== "",
+            "urlSinFiltros" => $url(["estado" => null, "categoria" => null, "dificultad" => null, "q" => null]),
+            "columnas" => $columnas,
+            "ordenes" => $ordenes,
+            "preguntas" => array_map([$this, "formatearDelListado"], $listado["preguntas"]),
+            "hayPreguntas" => $listado["total"] > 0,
+            "total" => $listado["total"],
+            "desde" => $listado["desde"],
+            "hasta" => $listado["hasta"],
+            "paginacion" => $this->paginacion($listado["pagina"], $listado["paginas"], $url),
+        ];
     }
 
     // Página de una pregunta: sus datos, sus respuestas (cuántas veces eligieron cada una),
@@ -225,7 +387,19 @@ class AdminController
             "hayReportes" => count($detalle["reportes"]) > 0,
             "graficosJson" => json_encode($graficos, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG),
             "usaAdminPregunta" => true,
-        ], "pregunta");
+        ] + $this->volverDeLaPregunta($p["fase"]), "pregunta");
+    }
+
+    // A dónde lleva el "Volver" de una pregunta: al listado de "Ver todas" tal como quedó (con
+    // sus filtros, orden y página) si se llegó desde ahí, o si no a la pestaña Preguntas.
+    // Se guarda en la sesión y no en la URL: así sigue andando después de editarla o darla de baja.
+    private function volverDeLaPregunta($fase)
+    {
+        $listado = Sesion::listadoAdmin();
+        return [
+            "volverPregunta" => $listado ?? "/admin/preguntas?modo=$fase",
+            "textoVolverPregunta" => $listado !== null ? "Volver al listado" : "Volver a Preguntas",
+        ];
     }
 
     // "Dar de baja" o "Activar" desde la página de una pregunta.
@@ -501,6 +675,58 @@ class AdminController
         ];
 
         $this->render->renderiza("admin", $data);
+    }
+
+    // Una fila del listado de todas las preguntas.
+    private function formatearDelListado(array $p)
+    {
+        $respondidas = (int)$p["veces_mostrada"];
+        return [
+            "id" => (int)$p["id"],
+            "texto" => $p["texto"],
+            "categoria" => $p["juego"] ? $p["categoria"] . " (" . $p["juego"] . ")" : $p["categoria"],
+            "estado" => $p["estado"],
+            "estadoNombre" => PreguntaModel::NOMBRE_ESTADO[$p["estado"]],
+            "dificultad" => PreguntaModel::DIFICULTADES[$p["dificultad_hoy"]],
+            "claseDificultad" => $p["dificultad_hoy"],
+            // Con menos de 5 respuestas la dificultad es la cargada; después la calcula el juego.
+            "calculada" => $respondidas >= PartidaModel::MINIMO_PARA_CALCULAR,
+            "respondidas" => $respondidas,
+            "porcentaje" => $respondidas > 0 ? (int)round($p["veces_acertada"] * 100 / $respondidas) : null,
+        ];
+    }
+
+    // Los links del paginador: Anterior, los números y Siguiente.
+    // Con muchas páginas no van todas: la primera, la última y una para cada lado de la actual,
+    // con "…" en los huecos. Ej. en la 7 de 75:  1 … 6 [7] 8 … 75 (entra en un celular).
+    // $url: función que arma el link de una página dejando los filtros como están.
+    private function paginacion($actual, $total, callable $url)
+    {
+        $numeros = [];
+        $anterior = 0;
+        for ($pagina = 1; $pagina <= $total; $pagina++) {
+            if ($pagina !== 1 && $pagina !== $total && abs($pagina - $actual) > 1) {
+                continue;
+            }
+            if ($pagina - $anterior > 1) {
+                $numeros[] = ["hueco" => true];
+            }
+            $numeros[] = [
+                "numero" => $pagina,
+                "url" => $url(["pagina" => $pagina]),
+                "actual" => $pagina === $actual,
+            ];
+            $anterior = $pagina;
+        }
+
+        return [
+            "hayVarias" => $total > 1,
+            "actual" => $actual,
+            "total" => $total,
+            "numeros" => $numeros,
+            "anterior" => $actual > 1 ? $url(["pagina" => $actual - 1]) : null,
+            "siguiente" => $actual < $total ? $url(["pagina" => $actual + 1]) : null,
+        ];
     }
 
     // Lo que muestra el partial adminEstadisticas (tarjetas y tabla de aciertos).

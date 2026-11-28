@@ -208,6 +208,11 @@
                 if (nueva) {
                     nueva.href = "/admin/nueva?modo=" + json.modo;
                 }
+                // "Ver todas" pasa a listar las del modo nuevo.
+                var todas = document.getElementById("admin-todas");
+                if (todas) {
+                    todas.href = "/admin/todas?modo=" + json.modo;
+                }
                 // El buscador pasa a buscar en el modo nuevo (y vuelve a buscar si ya había texto).
                 var buscador = document.querySelector(".admin-buscador");
                 if (buscador) {
