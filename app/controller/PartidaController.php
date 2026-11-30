@@ -17,8 +17,8 @@ use Sesion;
 //   GET  /partida/resultado   fin de la partida
 class PartidaController
 {
-    // Usuario de prueba que ve una marca chiquita en la respuesta correcta (ver mostrarPregunta).
-    const USUARIO_CON_MARCA = "jorge";
+    // Usuarios de prueba que ven una marca chiquita en la respuesta correcta (ver mostrarPregunta).
+    const USUARIOS_CON_MARCA = ["jorge", "melanie", "santi"];
 
     private $partidaModel;
     private $reporteModel;
@@ -162,8 +162,8 @@ class PartidaController
     {
         $data = $this->datosDeLaPartida($partida);
         $data["numero"] = (int)$pregunta["numero"];
-        // Marca chiquita en la respuesta correcta, solo para el usuario de prueba "jorge".
-        $marcar = Sesion::usuario()["usuario"] === self::USUARIO_CON_MARCA;
+        // Marca chiquita en la respuesta correcta, solo para los usuarios de prueba.
+        $marcar = in_array(Sesion::usuario()["usuario"], self::USUARIOS_CON_MARCA, true);
         foreach ($pregunta["respuestas"] as &$respuesta) {
             $respuesta["marcada"] = $marcar && (int)$respuesta["es_correcta"] === 1;
             unset($respuesta["es_correcta"]);

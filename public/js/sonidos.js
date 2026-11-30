@@ -247,7 +247,8 @@ var Sonido = (function () {
     // bajita. Al cambiar de página sigue desde donde iba (se guarda en sessionStorage), así no
     // vuelve a empezar en cada pregunta.
     var LOOPS = { shine: 12.8, die: 25.263 };   // duración exacta de cada loop, en segundos
-    var VOLUMEN_MUSICA = 0.4;
+    // La de Die es más oscura y grave, así que se oye más baja: va con más volumen que la de Shine.
+    var VOLUMEN_MUSICA = { shine: 0.4, die: 0.85 };
     var CLAVE_POSICION = "ptd-musica-posicion";
     var hayMusica = !!document.querySelector("[data-musica]");
     var musica = null;   // { fuente, ganancia, modo, inicio, largo } mientras suena
@@ -312,7 +313,7 @@ var Sonido = (function () {
             // Entra enseguida (al cambiar de página casi no se nota el corte); la rampa de 30 ms
             // solo evita el "tac" de arrancar a mitad de una nota.
             ganancia.gain.setValueAtTime(0, contexto.currentTime);
-            ganancia.gain.linearRampToValueAtTime(VOLUMEN_MUSICA, contexto.currentTime + 0.03);
+            ganancia.gain.linearRampToValueAtTime(VOLUMEN_MUSICA[modoMusica], contexto.currentTime + 0.03);
             fuente.start(0, desde + posicion);
 
             musica = { fuente: fuente, ganancia: ganancia, modo: modoMusica, inicio: contexto.currentTime - posicion, largo: largo };
@@ -348,7 +349,7 @@ var Sonido = (function () {
         var g = musica.ganancia.gain;
         g.cancelScheduledValues(contexto.currentTime);
         g.setValueAtTime(g.value, contexto.currentTime);
-        g.linearRampToValueAtTime(bajar ? VOLUMEN_MUSICA * 0.3 : VOLUMEN_MUSICA, contexto.currentTime + (bajar ? 0.2 : 0.8));
+        g.linearRampToValueAtTime(bajar ? VOLUMEN_MUSICA[musica.modo] * 0.3 : VOLUMEN_MUSICA[musica.modo], contexto.currentTime + (bajar ? 0.2 : 0.8));
     }
 
     // Cambia a la música del tema actual (lo usa el secreto de la portada al pasar a Die).
