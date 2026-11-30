@@ -52,6 +52,10 @@ class PartidaModel
     // El reloj de la pregunta arranca recién después, así no se descuentan de los 30.
     const SEGUNDOS_DE_REVELADO = 2;
 
+    // Una pregunta que el jugador ya vio no le vuelve a salir hasta que pasen estos días.
+    // Las que vio antes de eso vuelven a entrar en el sorteo.
+    const DIAS_SIN_REPETIR = 15;
+
     // Dificultad de una pregunta según la consigna: más del 70% de aciertos es fácil y menos
     // del 30% es difícil. Hasta tener MINIMO_PARA_CALCULAR respuestas usa la dificultad con la
     // que se cargó. Es el único lugar donde está ese número: las estadísticas del admin y los
@@ -481,9 +485,9 @@ class PartidaModel
         return array_map(fn($f) => (int)$f["id"], $filas);
     }
 
-    // Busca una pregunta activa de la categoría y la dificultad pedidas que el jugador no haya visto.
-    // Si no queda ninguna, prueba con las dificultades vecinas; si ya vio todas las de la
-    // categoría, se permite repetir.
+    // Busca una pregunta activa de la categoría y la dificultad pedidas que el jugador no haya visto
+    // en los últimos DIAS_SIN_REPETIR días. Si no queda ninguna, prueba con las dificultades
+    // vecinas; si ya vio todas las de la categoría en ese plazo, se permite repetir.
     private function sortearPregunta($usuarioId, $categoriaId, $dificultad)
     {
         $vecinas = [
@@ -504,8 +508,10 @@ class PartidaModel
                     $sql .= " AND p.id NOT IN (
                                 SELECT pp.pregunta_id FROM partida_pregunta pp
                                 JOIN partida pa ON pa.id = pp.partida_id
-                                WHERE pa.usuario_id = ?)";
+                                WHERE pa.usuario_id = ?
+                                  AND pp.fecha_mostrada >= NOW() - INTERVAL ? DAY)";
                     $params[] = $usuarioId;
+                    $params[] = self::DIAS_SIN_REPETIR;
                 }
 
                 $pregunta = $this->database->queryOne($sql . " ORDER BY RAND() LIMIT 1", $params);

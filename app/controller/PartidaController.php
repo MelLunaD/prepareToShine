@@ -184,7 +184,8 @@ class PartidaController
     private function mostrarCheckpoint(array $partida)
     {
         $data = $this->datosDeLaPartida($partida);
-        $data["sonidos"] = "correcta hoguera";
+        // Solo la hoguera: el sonido de acierto la demoraba (la hoguera ya avisa que acertaste).
+        $data["sonidos"] = "hoguera";
         $data += $this->datosDelReporte($partida["id"]);
         $this->render->renderiza("checkpoint", $data);
     }
